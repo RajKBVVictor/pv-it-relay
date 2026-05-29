@@ -7,7 +7,7 @@ const GOOGLE_APP_URL = process.env.GOOGLE_APP_URL || "";
 function relay(body, res) {
   if (!GOOGLE_APP_URL) {
     res.writeHead(500, {"Content-Type":"application/json"});
-    return res.end(JSON.stringify({status:"error",message:"GOOGLE_APP_URL not set"}));
+    return res.end(JSON.stringify({status:"error",message:"GOOGLE_APP_URL not configured"}));
   }
 
   const url      = new URL(GOOGLE_APP_URL);
@@ -25,13 +25,11 @@ function relay(body, res) {
     let data = "";
     gRes.on("data", c => data += c);
     gRes.on("end", () => {
-      try {
-        res.writeHead(200, {"Content-Type":"application/json","Access-Control-Allow-Origin":"*"});
-        res.end(data);
-      } catch(e) {
-        res.writeHead(200, {"Content-Type":"application/json"});
-        res.end(JSON.stringify({status:"error",message:"Bad Google response",raw:data}));
-      }
+      res.writeHead(200, {
+        "Content-Type"                : "application/json",
+        "Access-Control-Allow-Origin" : "*"
+      });
+      res.end(data);
     });
   });
 
@@ -46,13 +44,16 @@ function relay(body, res) {
 
 http.createServer((req, res) => {
 
-  // Health check — Render pings this to keep the service alive
+  // ── Health check (browser visiting the URL) ──────────
   if (req.method === "GET") {
     res.writeHead(200, {"Content-Type":"application/json"});
-    return res.end(JSON.stringify({status:"ok",message:"PV IT Relay is live"}));
+    return res.end(JSON.stringify({
+      status  : "ok",
+      message : "PV IT Requirements Relay is live and ready!"
+    }));
   }
 
-  // CORS preflight
+  // ── CORS preflight ────────────────────────────────────
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "Access-Control-Allow-Origin" : "*",
@@ -62,19 +63,23 @@ http.createServer((req, res) => {
     return res.end();
   }
 
-  // Main relay — Claude POSTs here
+  // ── Main relay — Claude POSTs JSON here ───────────────
   if (req.method === "POST") {
     let body = "";
     req.on("data", c => body += c);
     req.on("end", () => {
-      try   { relay(JSON.parse(body), res); }
-      catch { res.writeHead(400,{"Content-Type":"application/json"});
-              res.end(JSON.stringify({status:"error",message:"Invalid JSON"})); }
+      try {
+        relay(JSON.parse(body), res);
+      } catch(e) {
+        res.writeHead(400, {"Content-Type":"application/json"});
+        res.end(JSON.stringify({status:"error",message:"Invalid JSON body"}));
+      }
     });
     return;
   }
 
-  res.writeHead(404, {"Content-Type":"application/json"});
-  res.end(JSON.stringify({status:"error",message:"Use POST /"}));
+  // ── Fallback ──────────────────────────────────────────
+  res.writeHead(200, {"Content-Type":"application/json"});
+  res.end(JSON.stringify({status:"ok",message:"PV IT Requirements Relay is live and ready!"}));
 
-}).listen(PORT, () => console.log("PV IT Relay on port " + PORT));
+}).listen(PORT, () => console.log("PV IT Relay running on port " + PORT));
