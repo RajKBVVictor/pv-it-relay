@@ -1,0 +1,8 @@
+{
+  "name": "pv-it-relay",
+  "version": "1.0.0",
+  "description": "Relay — forwards Claude calls to Google Apps Script",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18.0.0" }
+}
